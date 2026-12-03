@@ -11,6 +11,7 @@ import {
 } from '@yardmaster/shared';
 import type { NavigateFunction } from 'react-router';
 import { toast } from 'sonner';
+import { appPathname } from '@/lib/basePath';
 import { applyTask } from './cache';
 import { api, errorMessage } from './client';
 import { keys } from './keys';
@@ -54,7 +55,7 @@ export function toastIdeas(qc: QueryClient, navigate: NavigateFunction, batch: I
   const before = qc.getQueryData<BoardIdeasView>(keys.ideas(batch.boardId))?.batches.find((b) => b.id === batch.id);
   if (before?.status === batch.status) return;
   const marketing = isMarketingCategory(batch.category);
-  if (window.location.pathname.endsWith(marketing ? '/marketing' : '/ideas')) return;
+  if (appPathname().endsWith(marketing ? '/marketing' : '/ideas')) return;
   const slug = boardSlug(qc, batch.boardId);
   const label = IDEA_CATEGORY_LABELS[batch.category];
   const [one, many] = marketing ? ['task', 'tasks'] : ['idea', 'ideas'];

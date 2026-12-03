@@ -34,7 +34,7 @@ export function screenshotPath(dataDir: string, task: TaskRef, name: string): st
   }
 }
 
-export function listScreenshots(dataDir: string, task: TaskRef): ScreenshotView[] {
+export function listScreenshots(dataDir: string, task: TaskRef, basePath: string): ScreenshotView[] {
   const dir = screenshotDir(dataDir, task);
   let entries: fs.Dirent[];
   try {
@@ -55,6 +55,6 @@ export function listScreenshots(dataDir: string, task: TaskRef): ScreenshotView[
     .slice(0, MAX_SCREENSHOTS)
     .map((s) => ({
       name: s.name,
-      url: `/api/tasks/${task.id}/screenshots/${encodeURIComponent(s.name)}?v=${Math.round(s.mtime)}`,
+      url: `${basePath}/api/tasks/${task.id}/screenshots/${encodeURIComponent(s.name)}?v=${Math.round(s.mtime)}`,
     }));
 }

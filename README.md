@@ -40,6 +40,26 @@ pnpm build            # web → apps/web/dist, server → apps/server/dist
 pnpm start            # serves the API and the web app on http://127.0.0.1:4417 and opens the browser
 ```
 
+### Serve on Tailscale
+
+To serve Yardmaster at `/yard`, use the same base path for the web build and the server. Replace the example
+hostname with your machine's Tailscale DNS name.
+
+```sh
+export YARDMASTER_BASE_PATH=/yard
+export YARDMASTER_PUBLIC_URL=https://your-machine.your-tailnet.ts.net/yard
+pnpm build
+pnpm start
+```
+
+In a second terminal, add the tailnet-only route.
+
+```sh
+tailscale serve --bg --set-path=/yard http://127.0.0.1:4417/yard
+```
+
+Serve strips the incoming mount path before proxying, so the backend URL includes `/yard` as well.
+
 ## Screenshots
 
 From a demo project on `pnpm dev:fake`.
@@ -197,6 +217,8 @@ running; nothing on the board can be changed through MCP.
 |---|---|---|
 | `YARDMASTER_HOME` | `%APPDATA%\yardmaster` / `~/.yardmaster` | data dir: `yardmaster.sqlite`, `logs/`, `prompts/` overrides |
 | `YARDMASTER_PORT` | `4417` | HTTP port (binds 127.0.0.1 only) |
+| `YARDMASTER_BASE_PATH` | `/` | URL path prefix for the web app, API, and MCP. Set it for both `pnpm build` and `pnpm start`, or for `pnpm dev`. |
+| `YARDMASTER_PUBLIC_URL` | Local web app URL | Full browser URL including the base path. Yardmaster accepts this hostname from the reverse proxy. |
 | `YARDMASTER_FAKE_T3` | unset | `1` = fake T3 |
 | `T3CODE_HOME` | `~/.t3` | where to find `bin/t3.cmd` and `userdata/server-runtime.json` |
 | `YARDMASTER_LOG_LEVEL` | `info` | pino level |
@@ -225,7 +247,7 @@ Key rules: only `transition()` (apps/server/src/engine/transitions.ts) changes a
 
 ## Security notes
 
-Localhost only, Host-header check (DNS rebinding), `X-Yardmaster: 1` on every mutating request (CSRF), no shell
+Loopback listener, Host-header check (DNS rebinding), `X-Yardmaster: 1` on every mutating request (CSRF), no shell
 interpolation (the Windows launcher spawns the T3 exe directly; prompts always go through stdin). Threads started
 through the CLI use T3's default runtime mode for the project, which may be `full-access`; the board settings show it.
 Run project is the exception to "no shell": it runs the detected or saved command through the system shell in the

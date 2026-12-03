@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { normalizeBasePath } from '@yardmaster/shared';
 
 export interface Config {
   dataDir: string;
@@ -10,6 +11,7 @@ export interface Config {
   promptsOverrideDir: string;
   host: '127.0.0.1';
   port: number;
+  basePath: string;
   /** Where the browser should go (desktop-toast click-through). Vite in dev, the server otherwise. */
   publicUrl: string;
   fakeT3: boolean;
@@ -40,19 +42,23 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const fakeT3 = overrides.fakeT3 ?? env('FAKE_T3') === '1';
   // Fake mode keeps its boards apart from real ones unless YARDMASTER_HOME says otherwise.
   const dataDir = overrides.dataDir ?? (fakeT3 && !env('HOME') ? `${defaultDataDir()}-fake` : defaultDataDir());
-  const port = Number(env('PORT') ?? 4417);
-  const isDev = process.env.NODE_ENV !== 'production';
+  const port = overrides.port ?? Number(env('PORT') ?? 4417);
+  const isDev = overrides.isDev ?? (process.env.NODE_ENV !== 'production');
   const webPort = Number(env('WEB_PORT') ?? 5173);
+  const basePath = normalizeBasePath(overrides.basePath ?? env('BASE_PATH'));
+  const localUrl = isDev ? `http://localhost:${webPort}` : `http://127.0.0.1:${port}`;
+  const publicUrl = (overrides.publicUrl ?? env('PUBLIC_URL') ?? `${localUrl}${basePath}`).replace(/\/$/, '');
   return {
     ...dataPaths(dataDir),
     host: '127.0.0.1',
     port,
-    publicUrl: env('PUBLIC_URL') ?? (isDev ? `http://localhost:${webPort}` : `http://127.0.0.1:${port}`),
     fakeT3,
     t3Home: process.env.T3CODE_HOME ?? path.join(os.homedir(), '.t3'),
     isDev,
     webDistDir: null,
     ...overrides,
+    basePath,
+    publicUrl,
   };
 }
 

@@ -4,13 +4,14 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { MAX_KNOWLEDGE_FILE_BYTES, MAX_KNOWLEDGE_FILE_MB, type BoardKnowledgeView, type KnowledgeBuildView, type KnowledgeFileView } from '@yardmaster/shared';
 import type { NavigateFunction } from 'react-router';
 import { toast } from 'sonner';
+import { appPathname } from '@/lib/basePath';
 import { api, errorMessage } from './client';
 import { boardSlug } from './ideas';
 import { keys } from './keys';
 
 export const isBuildOpen = (b: KnowledgeBuildView | undefined) => b?.status === 'running' || b?.status === 'waiting';
 
-const onContextPage = () => window.location.pathname.endsWith('/context');
+const onContextPage = () => appPathname().endsWith('/context');
 
 function statsText(b: KnowledgeBuildView): string {
   const s = b.stats;

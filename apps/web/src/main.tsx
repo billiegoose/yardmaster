@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router';
 import { isApiError } from '@/api/client';
 import { ConfirmProvider } from '@/components/ui/confirm';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { basePath } from '@/lib/basePath';
 import { ThemeProvider } from '@/lib/theme';
 import { App } from './App';
 import './styles/globals.css';
@@ -33,7 +34,7 @@ createRoot(root).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TooltipProvider delayDuration={350} skipDelayDuration={150}>
-          <BrowserRouter>
+          <BrowserRouter basename={basePath || '/'}>
             <ConfirmProvider>
               <App />
             </ConfirmProvider>

@@ -12,6 +12,7 @@ import {
 } from '@yardmaster/shared';
 import type { NavigateFunction } from 'react-router';
 import { toast } from 'sonner';
+import { appPathname } from '@/lib/basePath';
 import { applyTask } from './cache';
 import { api, errorMessage } from './client';
 import { boardSlug } from './ideas';
@@ -29,7 +30,7 @@ export function applySecurityFinding(qc: QueryClient, f: SecurityFindingView): v
   });
 }
 
-const onSecurityPage = () => window.location.pathname.endsWith('/security');
+const onSecurityPage = () => appPathname().endsWith('/security');
 
 function toastTarget(qc: QueryClient, navigate: NavigateFunction, boardId: string, query: string) {
   const slug = boardSlug(qc, boardId);

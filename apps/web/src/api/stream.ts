@@ -1,9 +1,10 @@
-// One EventSource('/api/stream') for the whole app. Pushes go straight into the query cache.
+// One EventSource for the whole app. Pushes go straight into the query cache.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { AppSettings, BoardView, StreamEvents, TaskView } from '@yardmaster/shared';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useNavigate, type NavigateFunction } from 'react-router';
 import { toast } from 'sonner';
+import { appUrl } from '@/lib/basePath';
 import { applyBoard, applyMilestone, applyPlan, applyTask, cachedTaskLists, removeMilestone, removeTask } from './cache';
 import { applyIdea, applyIdeaBatch, toastIdeas } from './ideas';
 import { toastImport } from './imports';
@@ -117,7 +118,7 @@ export function useEventStream(): void {
     const connect = () => {
       if (disposed) return;
       setStatus(connectedOnce ? 'reconnecting' : 'connecting');
-      const source = new EventSource('/api/stream');
+      const source = new EventSource(appUrl('/api/stream'));
       es = source;
 
       source.onopen = () => {

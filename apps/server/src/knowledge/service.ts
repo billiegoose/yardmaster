@@ -239,7 +239,7 @@ export function openBuild(db: DbOrTx, boardId: string): ContextBuildRow | undefi
     .get();
 }
 
-function fileViewOf(row: ContextFileRow, projectPath: string, reading: ReadonlySet<string>, cites: ReadonlyMap<string, number>): KnowledgeFileView {
+function fileViewOf(row: ContextFileRow, projectPath: string, reading: ReadonlySet<string>, cites: ReadonlyMap<string, number>, basePath: string): KnowledgeFileView {
   return {
     id: row.id,
     boardId: row.boardId,
@@ -254,7 +254,7 @@ function fileViewOf(row: ContextFileRow, projectPath: string, reading: ReadonlyS
     nodeCount: cites.get(row.id) ?? 0,
     path: contextFilePath(projectPath, row.name),
     // The hash in the URL gives a replaced file a new URL.
-    url: `/api/context/files/${row.id}/raw?v=${row.sha256.slice(0, 12)}`,
+    url: `${basePath}/api/context/files/${row.id}/raw?v=${row.sha256.slice(0, 12)}`,
     uploadedAt: row.uploadedAt,
     updatedAt: row.updatedAt,
   };
@@ -290,7 +290,7 @@ export function fileViews(ctx: EngineContext, boardId: string, g: GraphParts = l
   const cites = citations(g);
   return boardFiles(ctx.db, boardId)
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt) || a.name.localeCompare(b.name))
-    .map((r) => fileViewOf(r, projectPath, reading, cites));
+    .map((r) => fileViewOf(r, projectPath, reading, cites, ctx.config.basePath));
 }
 
 /** The page's data, as the database has it (the route syncs with the folder first). `git` is filled in by the route. */

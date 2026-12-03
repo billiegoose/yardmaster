@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { TaskDetailView } from '@yardmaster/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { events, runs } from '../src/db/schema.ts';
 import { screenshotDir } from '../src/engine/screenshots.ts';
 import { createApp } from '../src/http/app.ts';
@@ -39,6 +40,47 @@ describe('HTTP API', () => {
     const { call } = client();
     const res = await call('POST', `/api/boards/${h.board.id}/tasks`, { title: 'x' }, { 'x-yardmaster': '' });
     expect(res.status).toBe(403);
+  });
+
+  it('serves pages, assets and API links under the configured base path with the same HTTP guards', async () => {
+    const prefix = '/tools/yard';
+    vi.stubEnv('YARDMASTER_BASE_PATH', `${prefix}/`);
+    vi.stubEnv('YARDMASTER_PUBLIC_URL', `https://yard.example${prefix}/`);
+    try {
+      h = await setup();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    const webDistDir = path.join(h.tmp, 'dist');
+    const html = '<!doctype html><title>Yardmaster test</title>';
+    fs.mkdirSync(path.join(webDistDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(webDistDir, 'index.html'), html);
+    fs.writeFileSync(path.join(webDistDir, 'assets', 'app.js'), 'export {};');
+    const app = createApp({ engine: h.engine, port: PORT, webDistDir });
+    const headers = { host: 'yard.example' };
+    const request = (pathname: string, init?: RequestInit) => app.request(pathname, { ...init, headers });
+
+    for (const pathname of [prefix, `${prefix}/`, `${prefix}/b/${h.board.slug}/t/1`]) {
+      expect(await (await request(pathname)).text()).toBe(html);
+    }
+    const asset = await request(`${prefix}/assets/app.js`);
+    expect(asset.headers.get('content-type')).toContain('javascript');
+    expect(await asset.text()).toBe('export {};');
+    expect((await request('/api/health')).status).toBe(404);
+    expect((await request(`${prefix}/api/health`)).status).toBe(200);
+    expect((await request(`${prefix}/api/missing`)).status).toBe(404);
+    expect((await app.request(`${prefix}/api/health`, { headers: { host: 'evil.example' } })).status).toBe(403);
+    expect((await request(`${prefix}/api/boards/${h.board.id}/tasks`, { method: 'POST' })).status).toBe(403);
+
+    const task = h.newTask({ title: 'Screenshot' });
+    const dir = screenshotDir(h.ctx.config.dataDir, task);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'preview.png'), 'image data');
+    const detail = (await (await request(`${prefix}/api/tasks/${task.id}`)).json()) as TaskDetailView;
+    const screenshot = detail.screenshots[0]!.url;
+    expect(screenshot).toMatch(`${prefix}/api/tasks/${task.id}/screenshots/preview.png?v=`);
+    expect(await (await request(screenshot)).text()).toBe('image data');
   });
 
   it('creates and lists tasks, runs actions, reports errors in the documented shape', async () => {

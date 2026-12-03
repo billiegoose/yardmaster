@@ -39,14 +39,14 @@ async function main() {
   const app = createApp({ engine, port: config.port, webDistDir });
 
   const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
-    log.info(`Yardmaster listening on http://${config.host}:${info.port}`);
+    log.info(`Yardmaster listening on http://${config.host}:${info.port}${config.basePath}`);
   });
 
   await engine.start();
 
   if (process.argv.includes('--open')) {
     const { default: open } = await import('open');
-    void open(`http://127.0.0.1:${config.port}`).catch(() => undefined);
+    void open(`http://${config.host}:${config.port}${config.basePath}`).catch(() => undefined);
   }
 
   const shutdown = () => {

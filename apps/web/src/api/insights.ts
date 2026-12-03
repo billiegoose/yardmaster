@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import type { BoardView, InsightChatDetailView, InsightChatView, InsightMessageView } from '@yardmaster/shared';
 import type { NavigateFunction } from 'react-router';
 import { toast } from 'sonner';
+import { appPathname } from '@/lib/basePath';
 import { api, errorMessage, isApiError } from './client';
 import { keys } from './keys';
 
@@ -50,7 +51,7 @@ function boardSlug(qc: QueryClient, boardId: string): string | null {
 export function toastAnswer(qc: QueryClient, navigate: NavigateFunction, m: InsightMessageView): void {
   if (m.role !== 'assistant' || (m.status !== 'done' && m.status !== 'failed')) return;
   const onScreen =
-    window.location.pathname.endsWith('/insights') && new URLSearchParams(window.location.search).get('chat') === m.chatId;
+    appPathname().endsWith('/insights') && new URLSearchParams(window.location.search).get('chat') === m.chatId;
   if (onScreen) return;
   const slug = boardSlug(qc, m.boardId);
   const chat = qc.getQueryData<InsightChatView[]>(keys.insights(m.boardId))?.find((c) => c.id === m.chatId);

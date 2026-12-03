@@ -149,7 +149,7 @@ export function chosenDesign(db: DbOrTx, dataDir: string, taskId: string): strin
 export const awaitingDesign = (task: { stage: Stage; stageReason: StageReason | null }) =>
   task.stage === 'human_review' && task.stageReason === 'design_options';
 
-function optionViews(dataDir: string, taskId: string, r: DesignRoundRow): DesignOptionView[] {
+function optionViews(dataDir: string, taskId: string, r: DesignRoundRow, basePath: string): DesignOptionView[] {
   return r.options.flatMap((o, i) => {
     let mtime: number;
     try {
@@ -164,7 +164,7 @@ function optionViews(dataDir: string, taskId: string, r: DesignRoundRow): Design
         letter: optionLetter(i),
         title: o.title,
         summary: o.summary,
-        url: `/api/tasks/${taskId}/designs/${r.round}/${encodeURIComponent(o.file)}?v=${Math.round(mtime)}`,
+        url: `${basePath}/api/tasks/${taskId}/designs/${r.round}/${encodeURIComponent(o.file)}?v=${Math.round(mtime)}`,
       },
     ];
   });
@@ -174,6 +174,7 @@ export function designRoundViews(
   db: DbOrTx,
   dataDir: string,
   task: { id: string; stage: Stage; stageReason: StageReason | null },
+  basePath: string,
 ): DesignRoundView[] {
   const rows = designRoundsOf(db, task.id);
   const latest = rows.at(-1);
@@ -185,7 +186,7 @@ export function designRoundViews(
     awaiting: waiting && r === latest && r.status === 'open',
     question: r.question,
     summary: r.summary,
-    options: optionViews(dataDir, task.id, r),
+    options: optionViews(dataDir, task.id, r, basePath),
     choice: r.choice ?? null,
     createdAt: r.createdAt,
     decidedAt: r.decidedAt,

@@ -67,6 +67,7 @@ import type {
   TaskView,
   UpdateContextFileBody,
 } from '@yardmaster/shared';
+import { appUrl } from '@/lib/basePath';
 import type { ProjectValidation, SettingsInfo } from './types';
 
 export type ClientErrorCode = ErrorCode | 'NETWORK' | 'HTTP';
@@ -117,7 +118,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(appUrl(path), {
       method,
       headers,
       body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
@@ -183,7 +184,7 @@ export const api = {
   validateBoardProject: (id: string) => post<ProjectValidation>(`/api/boards/${enc(id)}/validate-project`),
   importFromT3: (id: string) => post<BoardView>(`/api/boards/${enc(id)}/import`),
   addBoardToT3: (id: string) => post<ProjectValidation>(`/api/boards/${enc(id)}/add-to-t3`),
-  boardExportUrl: (id: string) => `/api/boards/${enc(id)}/export`,
+  boardExportUrl: (id: string) => appUrl(`/api/boards/${enc(id)}/export`),
   boardStats: (id: string) => get<BoardStatsView>(`/api/boards/${enc(id)}/stats`),
 
   // milestones & suggestions
@@ -227,7 +228,7 @@ export const api = {
   // Security
   security: (boardId: string) => get<BoardSecurityView>(`/api/boards/${enc(boardId)}/security`),
   /** A plain link: the report downloads as a Markdown file. */
-  securityReportUrl: (boardId: string) => `/api/boards/${enc(boardId)}/security/report`,
+  securityReportUrl: (boardId: string) => appUrl(`/api/boards/${enc(boardId)}/security/report`),
   startAudit: (boardId: string, body: StartAuditInput) => post<SecurityAuditView>(`/api/boards/${enc(boardId)}/security/audits`, body),
   startScan: (boardId: string, kind: SecurityScanKind) => post<SecurityScanView>(`/api/boards/${enc(boardId)}/security/scans`, { kind }),
   addFinding: (id: string) => post<{ finding: SecurityFindingView; task: TaskView }>(`/api/security/findings/${enc(id)}/add`),

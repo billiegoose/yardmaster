@@ -166,14 +166,18 @@ async function readUpload(req: Request, max: number): Promise<Uint8Array | null>
 export function createApp(o: AppOptions): Hono {
   const { engine } = o;
   const ctx = engine.ctx;
-  const app = new Hono();
-  const allowedHosts = new Set([`127.0.0.1:${o.port}`, `localhost:${o.port}`]);
+  const { basePath, publicUrl } = ctx.config;
+  const app = new Hono().basePath(basePath);
+  const allowedHosts = new Set([`127.0.0.1:${o.port}`, `localhost:${o.port}`, new URL(publicUrl).host]);
 
   // DNS-rebinding guard + CSRF guard (spec §16).
   app.use('*', async (c, next) => {
     const host = c.req.header('host') ?? '';
     if (!allowedHosts.has(host)) return c.text('Forbidden host', 403);
-    if (c.req.path.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+    await next();
+  });
+  app.use('/api/*', async (c, next) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
       if (c.req.header('x-yardmaster') !== '1') return c.json({ ok: false, error: { code: 'VALIDATION', message: 'missing X-Yardmaster header' } }, 403);
     }
     await next();
@@ -560,8 +564,8 @@ export function createApp(o: AppOptions): Hono {
       ctx.db,
       c.req.param('id'),
       vc(),
-      (t) => listScreenshots(ctx.config.dataDir, t),
-      (t) => designRoundViews(ctx.db, ctx.config.dataDir, t),
+      (t) => listScreenshots(ctx.config.dataDir, t, basePath),
+      (t) => designRoundViews(ctx.db, ctx.config.dataDir, t, basePath),
     );
     if (!v) throw new AppError('NOT_FOUND', 'task not found', 404);
     return c.json(v);
@@ -694,12 +698,11 @@ export function createApp(o: AppOptions): Hono {
   // ---- web app (production) ----------------------------------------------------
   if (o.webDistDir && fs.existsSync(path.join(o.webDistDir, 'index.html'))) {
     const root = path.relative(process.cwd(), o.webDistDir) || '.';
-    app.use('/assets/*', serveStatic({ root }));
-    app.use('*', serveStatic({ root }));
+    app.use('*', serveStatic({ root, rewriteRequestPath: (pathname) => pathname.slice(basePath.length) || '/' }));
     const indexHtml = fs.readFileSync(path.join(o.webDistDir, 'index.html'), 'utf8');
     app.get('*', (c) => c.html(indexHtml)); // SPA fallback
   } else {
-    app.get('/', (c) => c.text('Yardmaster API is running. In development, open the Vite dev server (http://localhost:5173).'));
+    app.get('/', (c) => c.text(`Yardmaster API is running. Open the web app at ${publicUrl}.`));
   }
 
   return app;
