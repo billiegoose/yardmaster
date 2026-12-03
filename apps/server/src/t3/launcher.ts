@@ -56,7 +56,9 @@ export function parseT3Cmd(content: string): ParsedCmd | null {
 }
 
 export function defaultCliPath(t3Home: string): string {
-  return process.platform === 'win32' ? path.join(t3Home, 'bin', 't3.cmd') : 't3';
+  if (process.platform === 'win32') return path.join(t3Home, 'bin', 't3.cmd');
+  const installed = path.join(t3Home, 'bin', 't3');
+  return fs.existsSync(installed) ? installed : 't3';
 }
 
 export function resolveLauncher(o: { t3Home: string; cliPath?: string | null }): Launcher {
